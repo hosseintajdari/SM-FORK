@@ -1,6 +1,11 @@
 package com.liskovsoft.smartyoutubetv2.common.exoplayer.other;
 
+import android.graphics.Color;
+import com.google.android.exoplayer2.text.CaptionStyleCompat;
 import com.google.android.exoplayer2.text.Cue;
+import com.liskovsoft.smartyoutubetv2.common.R;
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.SubtitleManager.SubtitleStyle;
 import com.google.android.exoplayer2.ui.SubtitleView;
 
 import org.junit.Before;
@@ -51,6 +56,22 @@ public class SubtitleManagerTest {
         assertDisplayed("First line", "First line");
         mManager.onCues(Collections.emptyList());
         assertDisplayed("First line\nSecond line", "First line\nSecond line");
+    }
+
+    @Test
+    public void lightPresetsUseSoftTextAndTranslucentBackgroundWithoutHeavyEdges() {
+        PlayerData data = PlayerData.instance(RuntimeEnvironment.getApplication());
+        for (SubtitleStyle option : data.getSubtitleStyles()) {
+            if (option.nameResId == R.string.subtitle_persian_light
+                    || option.nameResId == R.string.subtitle_persian_yellow_light) {
+                data.setSubtitleStyle(option);
+                mManager.onDataChange();
+                CaptionStyleCompat style = ReflectionHelpers.getField(mView, "style");
+                assertEquals(217, Color.alpha(style.foregroundColor));
+                assertEquals(38, Color.alpha(style.backgroundColor));
+                assertEquals(CaptionStyleCompat.EDGE_TYPE_NONE, style.edgeType);
+            }
+        }
     }
 
     private void assertDisplayed(String input, String expected) {

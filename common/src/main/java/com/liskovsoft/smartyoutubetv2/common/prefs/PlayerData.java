@@ -759,8 +759,8 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
 
         mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_persian_youtube_style, R.color.white, R.color.subtitle_soft_black, CaptionStyleCompat.EDGE_TYPE_OUTLINE));
         mDefaultSubtitleStyleIndex = mSubtitleStyles.size();
-        mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_persian_light, R.color.white, R.color.subtitle_persian_light_background, CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW));
-        mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_persian_yellow_light, R.color.yellow, R.color.subtitle_persian_light_background, CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW));
+        mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_persian_light, R.color.subtitle_light_white, R.color.subtitle_persian_light_background, CaptionStyleCompat.EDGE_TYPE_NONE));
+        mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_persian_yellow_light, R.color.subtitle_light_yellow, R.color.subtitle_persian_light_background, CaptionStyleCompat.EDGE_TYPE_NONE));
         // Append new styles so previously saved list indices keep their meaning.
         mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_persian_youtube_yellow_style, R.color.yellow, R.color.subtitle_soft_black, CaptionStyleCompat.EDGE_TYPE_OUTLINE));
     }

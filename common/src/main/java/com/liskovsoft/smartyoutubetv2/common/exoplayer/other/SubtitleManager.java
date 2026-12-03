@@ -141,8 +141,11 @@ public class SubtitleManager implements TextOutput, OnDataChange {
                 || subtitleStyle.nameResId == R.string.subtitle_persian_youtube_yellow_style
                 || subtitleStyle.nameResId == R.string.subtitle_persian_light
                 || subtitleStyle.nameResId == R.string.subtitle_persian_yellow_light) {
+            boolean lightStyle = subtitleStyle.nameResId == R.string.subtitle_persian_light
+                    || subtitleStyle.nameResId == R.string.subtitle_persian_yellow_light;
             try {
-                typeface = Typeface.createFromAsset(mContext.getAssets(), "fonts/Vazirmatn-SemiBold.ttf");
+                typeface = Typeface.createFromAsset(mContext.getAssets(), lightStyle
+                        ? "fonts/Vazirmatn-Light.ttf" : "fonts/Vazirmatn-SemiBold.ttf");
             } catch (RuntimeException e) {
                 // Keep subtitle rendering available if the optional font asset cannot be loaded.
             }
