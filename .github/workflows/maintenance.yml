@@ -27,7 +27,23 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Install pinned Android SDK components
-        run: sdkmanager "platforms;android-34" "build-tools;30.0.3" "ndk;21.0.6113669" "platform-tools"
+        env:
+          ANDROID_HOME: ${{ runner.temp }}/smarttube-android-sdk
+        run: |
+          tools_archive="$RUNNER_TEMP/smarttube-command-line-tools.zip"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+            --output "$tools_archive"
+          echo "2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258  $tools_archive" | sha256sum --check
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          unzip -q "$tools_archive" -d "$RUNNER_TEMP/smarttube-tools"
+          mv "$RUNNER_TEMP/smarttube-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+
+          (set +o pipefail; yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses > /dev/null)
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-34" "build-tools;30.0.3" "ndk;21.0.6113669" "platform-tools"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
       - name: Check source and build the APK
         run: python3 tools/build_test_apk.py --checks
       - name: Upload verified ARMv7 APK and build metadata
