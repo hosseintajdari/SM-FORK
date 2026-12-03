@@ -25,6 +25,8 @@ def capture(*args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checks", action="store_true", help="Also run unit tests and lint")
+    parser.add_argument("--caption-preview", action="store_true",
+                        help="Build a separate app for subtitle testing")
     options = parser.parse_args()
     sdk_value = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
     java_value = os.environ.get("JAVA_HOME")
@@ -47,14 +49,16 @@ def main():
     tasks = [":smarttubetv:assembleStbetaDebug"]
     if options.checks:
         tasks.extend((":common:testStbetaDebugUnitTest", ":smarttubetv:lintStbetaDebug"))
-    run(*gradle, "--no-daemon", *tasks)
+    properties = ["-PcaptionPreview"] if options.caption_preview else []
+    run(*gradle, "--no-daemon", *properties, *tasks)
     apks = sorted(APK_DIR.glob("*_armeabi-v7a.apk"))
     if len(apks) != 1:
         raise SystemExit(f"Expected one ARMv7 APK in {APK_DIR}; clean the module build and retry")
     apk = apks[0]
     run(str(java), "-jar", str(apksigner), "verify", "--min-sdk-version", "30", str(apk))
     info = capture(str(aapt), "dump", "badging", str(apk))
-    if not re.search(r"^package: name='org\.smarttube\.beta' ", info, re.M):
+    package_id = "org.smarttube.beta.captiontest" if options.caption_preview else "org.smarttube.beta"
+    if not re.search(r"^package: name='" + re.escape(package_id) + "' ", info, re.M):
         raise SystemExit("Unexpected APK application ID")
     if not re.search(r"^native-code: 'armeabi-v7a'\s*$", info, re.M):
         raise SystemExit("Unexpected APK architecture")
@@ -62,13 +66,13 @@ def main():
     commit = capture("git", "rev-parse", "HEAD")
     dirty = bool(capture("git", "status", "--porcelain", "--ignore-submodules=none"))
     submodules = capture("git", "submodule", "status", "--recursive").splitlines()
-    filename = "SmartTube-test-armv7.apk"
+    filename = "SmartTube-caption-test-armv7.apk" if options.caption_preview else "SmartTube-test-armv7.apk"
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     OUTPUT.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(apk, OUTPUT / filename)
     (OUTPUT / "SHA256SUMS").write_text(f"{digest}  {filename}\n", encoding="ascii")
     metadata = {"commit": commit, "dirty": dirty, "submodules": submodules,
-                "checks_requested": options.checks, "apk": filename, "sha256": digest}
+                "checks_requested": options.checks, "package_id": package_id, "apk": filename, "sha256": digest}
     (OUTPUT / "build-info.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {OUTPUT / filename} (source {commit}, dirty={dirty})")
 

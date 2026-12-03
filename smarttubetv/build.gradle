@@ -55,6 +55,7 @@ android {
     defaultConfig {
         // values linked with applicationId: searchable.searchSuggestAuthority, searchable.searchSuggestIntentData, VideoContract.CONTENT_AUTHORITY
         applicationId "app.smarttube"
+        manifestPlaceholders = [appLabel: "@string/app_name"]
         minSdkVersion project.properties.minSdkVersion
         targetSdkVersion project.properties.targetSdkVersion
         versionCode 2478
@@ -113,6 +114,10 @@ android {
         }
         // Use same key for release and debug for testing
         debug {
+            if (project.hasProperty("captionPreview")) {
+                applicationIdSuffix ".captiontest"
+                manifestPlaceholders.appLabel = "SmartTube Caption Test"
+            }
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }
