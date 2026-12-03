@@ -1,0 +1,60 @@
+name: SmartTube maintenance
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smarttube-maintenance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install pinned Android SDK components
+        env:
+          ANDROID_HOME: ${{ runner.temp }}/smarttube-android-sdk
+        run: |
+          tools_archive="$RUNNER_TEMP/smarttube-command-line-tools.zip"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+            --output "$tools_archive"
+          echo "2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258  $tools_archive" | sha256sum --check
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          unzip -q "$tools_archive" -d "$RUNNER_TEMP/smarttube-tools"
+          mv "$RUNNER_TEMP/smarttube-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+
+          (set +o pipefail; yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses > /dev/null)
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-34" "build-tools;30.0.3" "ndk;21.0.6113669" "platform-tools"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+      - name: Keep the caption preview debug signing key across test builds
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.android/debug.keystore
+          key: smarttube-caption-preview-debug-key-v1
+      - name: Check source and build the APK
+        run: python3 tools/build_test_apk.py --checks --caption-preview
+      - name: Upload verified ARMv7 APK and build metadata
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: SmartTube-ARMv7-${{ github.event.pull_request.head.sha || github.sha }}
+          path: build/maintenance/
+          if-no-files-found: error
+          retention-days: 14

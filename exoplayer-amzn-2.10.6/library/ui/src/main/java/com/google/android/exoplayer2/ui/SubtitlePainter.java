@@ -32,15 +32,12 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.style.AbsoluteSizeSpan;
-import android.text.style.BackgroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.util.DisplayMetrics;
 import com.google.android.exoplayer2.text.CaptionStyleCompat;
 import com.google.android.exoplayer2.text.Cue;
 import com.google.android.exoplayer2.util.Log;
 import com.google.android.exoplayer2.util.Util;
-import com.liskovsoft.sharedutils.misc.PaddingBackgroundColorSpan;
-import com.liskovsoft.sharedutils.misc.RoundedBackgroundSpan;
 
 /**
  * Paints subtitle {@link Cue}s.
@@ -281,18 +278,6 @@ import com.liskovsoft.sharedutils.misc.RoundedBackgroundSpan;
       }
     }
 
-    if (Color.alpha(backgroundColor) > 0) {
-      SpannableStringBuilder newCueText = new SpannableStringBuilder(cueText);
-      // MOD: add subs bg padding
-      //newCueText.setSpan(
-      //    new BackgroundColorSpan(backgroundColor), 0, newCueText.length(), Spanned.SPAN_PRIORITY);
-      newCueText.setSpan(
-              new PaddingBackgroundColorSpan(backgroundColor), 0, newCueText.length(), Spanned.SPAN_PRIORITY);
-      //newCueText.setSpan(
-      //        new RoundedBackgroundSpan(backgroundColor), 0, newCueText.length(), Spanned.SPAN_PRIORITY);
-      cueText = newCueText;
-    }
-
     Alignment textAlignment = cueTextAlignment == null ? Alignment.ALIGN_CENTER : cueTextAlignment;
     textLayout = new StaticLayout(cueText, textPaint, availableWidth, textAlignment, spacingMult,
         spacingAdd, true);
@@ -406,6 +391,21 @@ import com.liskovsoft.sharedutils.misc.RoundedBackgroundSpan;
       paint.setColor(windowColor);
       canvas.drawRect(-textPaddingX, 0, layout.getWidth() + textPaddingX, layout.getHeight(),
           paint);
+    }
+
+    // Paint each line's background once, independently of text shadows and outlines.
+    // A LineBackgroundSpan uses TextPaint and inherits its opaque shadow on layout.draw().
+    if (Color.alpha(backgroundColor) > 0) {
+      paint.setColor(backgroundColor);
+      float padding = textPaddingX;
+      for (int line = 0; line < layout.getLineCount(); line++) {
+        canvas.drawRect(
+            layout.getLineLeft(line) - padding,
+            layout.getLineTop(line),
+            layout.getLineRight(line) + padding,
+            layout.getLineBottom(line),
+            paint);
+      }
     }
 
     if (edgeType == CaptionStyleCompat.EDGE_TYPE_OUTLINE) {

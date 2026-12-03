@@ -31,7 +31,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 // The first letter of the flavor name must be in uppercase
-if (new File("${projectDir}/google-services.json").exists() && (getGradle().getStartParameter().getTaskRequests().toString().contains("Stbeta") ||
+if (!project.hasProperty("captionPreview") && new File("${projectDir}/google-services.json").exists() && (getGradle().getStartParameter().getTaskRequests().toString().contains("Stbeta") ||
         getGradle().getStartParameter().getTaskRequests().toString().contains("Ststable"))) {
     // Google Services Gradle plugin (transforms google-services.json file)
     apply plugin: 'com.google.gms.google-services'
@@ -55,10 +55,11 @@ android {
     defaultConfig {
         // values linked with applicationId: searchable.searchSuggestAuthority, searchable.searchSuggestIntentData, VideoContract.CONTENT_AUTHORITY
         applicationId "app.smarttube"
+        manifestPlaceholders = [appLabel: "@string/app_name"]
         minSdkVersion project.properties.minSdkVersion
         targetSdkVersion project.properties.targetSdkVersion
-        versionCode 2458
-        versionName "32.68"
+        versionCode 2478
+        versionName "32.87-persian.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
 
@@ -113,6 +114,10 @@ android {
         }
         // Use same key for release and debug for testing
         debug {
+            if (project.hasProperty("captionPreview")) {
+                applicationIdSuffix ".captiontest"
+                manifestPlaceholders.appLabel = "SmartTube Caption Test"
+            }
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }
@@ -223,6 +228,7 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:' + testXSupportVersion
     androidTestImplementation 'androidx.test:rules:' + testXSupportVersion
     androidTestImplementation 'androidx.test.espresso:espresso-core:' + espressoVersion
+    androidTestImplementation 'androidx.test:core:1.5.0' // Test activities declare android:exported on Android 12+
 
     implementation project(':fragment-1.1.0')
     implementation project(':leanback-1.0.0')
