@@ -54,6 +54,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     private int mVideoBufferType;
     private final List<SubtitleStyle> mSubtitleStyles = new ArrayList<>();
     private int mSubtitleStyleIndex;
+    private int mDefaultSubtitleStyleIndex;
     private int mResizeMode;
     private int mZoomPercents;
     private float mAspectRatio;
@@ -757,8 +758,11 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         }
 
         mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_persian_youtube_style, R.color.white, R.color.subtitle_soft_black, CaptionStyleCompat.EDGE_TYPE_OUTLINE));
+        mDefaultSubtitleStyleIndex = mSubtitleStyles.size();
         mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_persian_light, R.color.white, R.color.subtitle_persian_light_background, CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW));
         mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_persian_yellow_light, R.color.yellow, R.color.subtitle_persian_light_background, CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW));
+        // Append new styles so previously saved list indices keep their meaning.
+        mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_persian_youtube_yellow_style, R.color.yellow, R.color.subtitle_soft_black, CaptionStyleCompat.EDGE_TYPE_OUTLINE));
     }
 
     /**
@@ -769,7 +773,6 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
 
         String[] split = Helpers.splitData(data);
 
-        int defaultSubtitleStyleIdx = mSubtitleStyles.size() - 2;
         mOKButtonBehavior = Helpers.parseInt(split, 0, OK_ONLY_UI);
         mUiHideTimeoutSec = Helpers.parseInt(split, 1, 3);
         // mIsAbsoluteDateEnabled
@@ -783,7 +786,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         mAudioFormat = Helpers.firstNonNull(ExoFormatItem.from(Helpers.parseStr(split, 10)), getDefaultAudioFormat());
         mSubtitleFormat = Helpers.firstNonNull(ExoFormatItem.from(Helpers.parseStr(split, 11)), getDefaultSubtitleFormat());
         mVideoBufferType = Helpers.parseInt(split, 12, PlayerEngine.BUFFER_MEDIUM);
-        mSubtitleStyleIndex = Helpers.parseInt(split, 13, defaultSubtitleStyleIdx);
+        mSubtitleStyleIndex = Helpers.parseInt(split, 13, mDefaultSubtitleStyleIndex);
         mResizeMode = Helpers.parseInt(split, 14, PlayerEngine.RESIZE_MODE_DEFAULT);
         mSpeed = Helpers.parseFloat(split, 15, 1.0f);
         mIsAfrEnabled = Helpers.parseBoolean(split, 16, false);
@@ -853,7 +856,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
             }
             mSubtitleLanguage = "fa";
             mIsSubtitlesPerChannelEnabled = false;
-            mSubtitleStyleIndex = defaultSubtitleStyleIdx;
+            mSubtitleStyleIndex = mDefaultSubtitleStyleIndex;
             mSubtitleScale = 1.4f;
             mIsClockEnabled = false;
             mIsQualityInfoEnabled = true;
@@ -861,7 +864,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         }
 
         if (mSubtitleStyleIndex < 0 || mSubtitleStyleIndex >= mSubtitleStyles.size()) {
-            mSubtitleStyleIndex = defaultSubtitleStyleIdx;
+            mSubtitleStyleIndex = mDefaultSubtitleStyleIndex;
         }
     }
 
